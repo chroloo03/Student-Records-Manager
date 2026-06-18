@@ -7,5 +7,6 @@ import androidx.room.PrimaryKey
 data class SchoolClass(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
-    val className: String
+    val className: String,
+    val schoolYear: String = ""
 )

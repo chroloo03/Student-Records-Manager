@@ -5,7 +5,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [Student::class, SchoolClass::class], version = 3, exportSchema = false) // <-- Changed to 3
+// Version bumped to 4, AttendanceRecord added to entities
+@Database(entities = [Student::class, SchoolClass::class, AttendanceRecord::class], version = 5, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun studentDao(): StudentDao
 

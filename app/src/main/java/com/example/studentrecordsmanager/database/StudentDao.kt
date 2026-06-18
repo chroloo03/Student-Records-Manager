@@ -3,6 +3,7 @@ package com.example.studentrecordsmanager.database
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -21,11 +22,12 @@ interface StudentDao {
     @Insert
     suspend fun insertStudent(student: Student)
 
-    // NEW: Added Update functionality
     @Update
     suspend fun updateStudent(student: Student)
 
-    // NEW: Added Delete functionality
+    @Update
+    suspend fun updateStudents(students: List<Student>)
+
     @Delete
     suspend fun deleteStudent(student: Student)
 
@@ -37,4 +39,14 @@ interface StudentDao {
 
     @Query("SELECT * FROM students WHERE classId = :classId AND (lastName LIKE '%' || :searchQuery || '%' OR id LIKE '%' || :searchQuery || '%')")
     fun searchStudentsInClass(classId: Int, searchQuery: String): Flow<List<Student>>
+
+    // --- NEW: ATTENDANCE QUERIES ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE) // If record exists for today, it gracefully updates it
+    suspend fun insertAttendance(record: AttendanceRecord)
+
+    @Query("SELECT * FROM attendance WHERE classId = :classId AND date = :date")
+    fun getAttendanceByDate(classId: Int, date: String): Flow<List<AttendanceRecord>>
+
+    @Query("SELECT * FROM attendance WHERE classId = :classId AND date LIKE :monthPrefix || '%'")
+    fun getAttendanceForMonth(classId: Int, monthPrefix: String): Flow<List<AttendanceRecord>>
 }
