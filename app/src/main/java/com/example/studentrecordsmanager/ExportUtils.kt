@@ -88,7 +88,7 @@ fun generateAndShareHTML(context: Context, monthDisplay: String, classInfo: Scho
     } catch (e: Exception) { e.printStackTrace() }
 }
 
-// --- ENGINE 2: GRADES EXPORT ---
+// --- ENGINE 2: DYNAMIC SUBJECT GRADES EXPORT ---
 fun generateAndShareGradesHTML(context: Context, classInfo: SchoolClass, students: List<Student>) {
     try {
         val exportDir = File(context.cacheDir, "exports")
@@ -97,6 +97,13 @@ fun generateAndShareGradesHTML(context: Context, classInfo: SchoolClass, student
         val safeClassName = classInfo.className.replace(" ", "_")
         val file = File(exportDir, "Class_Grades_$safeClassName.html")
         val writer = FileWriter(file)
+
+        // Parse subjects dynamically
+        val subjects = classInfo.subjects.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+        var tableHeaders = "<th>ID</th><th>Student Name</th>"
+        subjects.forEach { tableHeaders += "<th>$it (Final Avg)</th>" }
+        tableHeaders += "<th>Overall Average</th>"
 
         val htmlHeader = """
             <!DOCTYPE html>
@@ -119,48 +126,49 @@ fun generateAndShareGradesHTML(context: Context, classInfo: SchoolClass, student
                 <h2>Academic Grades Report</h2>
                 <h4>Class: ${classInfo.className} | School Year: ${classInfo.schoolYear}</h4>
                 <table>
-                    <tr>
-                        <th>ID</th>
-                        <th>Student Name</th>
-                        <th>Q1</th>
-                        <th>Q2</th>
-                        <th>Q3</th>
-                        <th>Q4</th>
-                        <th>Final Average</th>
-                    </tr>
+                    <tr>$tableHeaders</tr>
         """.trimIndent()
 
         writer.append(htmlHeader)
 
         students.sortedBy { it.lastName }.forEach { s ->
-            val g1 = if (s.q1 == 0) "-" else s.q1.toString()
-            val g2 = if (s.q2 == 0) "-" else s.q2.toString()
-            val g3 = if (s.q3 == 0) "-" else s.q3.toString()
-            val g4 = if (s.q4 == 0) "-" else s.q4.toString()
+            val parsedGrades = parseSubjectGrades(s.subjectGrades, subjects)
 
-            val allFilled = s.q1 != 0 && s.q2 != 0 && s.q3 != 0 && s.q4 != 0
-            val averageStr = if (allFilled) {
-                val avg = (s.q1 + s.q2 + s.q3 + s.q4) / 4.0
-                val formatAvg = "%.2f".format(avg)
-                if (avg < 75) "<span class='failing'>$formatAvg</span>" else formatAvg
+            var rowContent = "<td>${s.id}</td><td>${s.lastName}, ${s.firstName}</td>"
+
+            var totalAvgSum = 0.0
+            var completedSubjects = 0
+
+            subjects.forEach { subj ->
+                val sg = parsedGrades.find { it.subjectName == subj }
+                val p1 = sg?.q1?.toIntOrNull() ?: 0; val p2 = sg?.q2?.toIntOrNull() ?: 0
+                val p3 = sg?.q3?.toIntOrNull() ?: 0; val p4 = sg?.q4?.toIntOrNull() ?: 0
+
+                if (p1 != 0 && p2 != 0 && p3 != 0 && p4 != 0) {
+                    val subjAvg = (p1 + p2 + p3 + p4) / 4.0
+                    totalAvgSum += subjAvg
+                    completedSubjects++
+                    val formatAvg = "%.2f".format(subjAvg)
+                    rowContent += if (subjAvg < 75) "<td><span class='failing'>$formatAvg</span></td>" else "<td>$formatAvg</td>"
+                } else {
+                    rowContent += "<td>Inc</td>"
+                }
+            }
+
+            val finalOverallStr = if (completedSubjects == subjects.size && subjects.isNotEmpty()) {
+                val overallAvg = totalAvgSum / subjects.size
+                val formatOverall = "%.2f".format(overallAvg)
+                if (overallAvg < 75) "<span class='failing'>$formatOverall</span>" else formatOverall
             } else {
                 "Incomplete"
             }
 
-            writer.append("""
-                <tr>
-                    <td>${s.id}</td>
-                    <td>${s.lastName}, ${s.firstName}</td>
-                    <td>$g1</td>
-                    <td>$g2</td>
-                    <td>$g3</td>
-                    <td>$g4</td>
-                    <td>$averageStr</td>
-                </tr>
-            """.trimIndent())
+            rowContent += "<td>$finalOverallStr</td>"
+
+            writer.append("<tr>$rowContent</tr>\n")
         }
 
-        writer.append("\n</table></body></html>")
+        writer.append("</table></body></html>")
         writer.flush()
         writer.close()
 

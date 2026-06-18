@@ -62,4 +62,7 @@ dependencies {
 
     implementation("androidx.compose.material:material-icons-extended")
 
+    // Native Android Biometric Security API
+    implementation("androidx.biometric:biometric-ktx:1.2.0-alpha05")
+
 }

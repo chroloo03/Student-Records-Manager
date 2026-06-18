@@ -8,5 +8,6 @@ data class SchoolClass(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
     val className: String,
-    val schoolYear: String = ""
+    val schoolYear: String = "",
+    val subjects: String = ""
 )

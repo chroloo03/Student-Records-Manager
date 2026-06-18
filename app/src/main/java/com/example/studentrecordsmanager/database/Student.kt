@@ -9,12 +9,9 @@ data class Student(
     val id: Int = 0,
     val classId: Int,
     val firstName: String,
-    val middleName: String = "", // NEW: Optional, defaults to empty
+    val middleName: String,
     val lastName: String,
-    val gender: String = "",     // NEW: Gender selection
-    val quizScores: String,
-    val q1: Int,
-    val q2: Int,
-    val q3: Int,
-    val q4: Int
+    val gender: String,
+    val quizScores: String = "",
+    val subjectGrades: String = ""
 )
